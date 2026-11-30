@@ -1194,3 +1194,92 @@ where c.customerID in (select CustomerID
 
 select * from HighBalanceCustomers;
 
+-- create table HighBalanceCustomer(
+--     customerID int,
+--     TotalBalance decimal(10,2)
+--     );
+--     
+--                        
+-- 	insert into highcustostomers (cusotomerid, totalbalance)
+--     select customerid, totalbalance from
+--     (select cusotmerid,sum(balance) as totalbalance
+--     from accounts 
+--     group by cusotmerid) as custBalance
+--     where totalbalance >50000;
+--     
+-- select c.firstname, h.customerid, h.totalbalance
+--     from customers c
+--     join highbalancecustomers h
+--     on c.customerID = h.customerID;
+
+select * from HighBalanceCustomers;
+select * from accounts;
+
+-- SQL VIEWS
+CREATE VIEW Premium_Accounts AS
+SELECT
+    AccountID,
+    AccountType,
+    Balance,
+    CustomerID
+FROM Accounts
+WHERE Balance > 90000;
+
+select * from Premium_Accounts;
+
+
+CREATE OR REPLACE VIEW Premium_Accounts AS
+    SELECT 
+        a.AccountID,
+        a.AccountType,
+        a.balance,
+        a.CustomerID,
+        t.TransactionID,
+        t.TransactionDate,
+        t.Amount,
+        t.TransactionType
+    FROM
+        accounts a
+           INNER JOIN
+        transactions t ON a.AccountID = t.AccountID
+    WHERE
+        a.balance > 90000;
+
+select * from Premium_Accounts;
+
+select customerid, balance, amount, transactiontype
+from premium_accounts
+where transactiontype = 'Withdrawal';
+
+-- Windows Functions
+select AccountType, sum(balance) as TotalBalance
+from accounts
+group by AccountType;
+
+select AccountID, customerid, AccountType, balance,
+       sum(balance) over () as TotalBalance
+from accounts;
+
+select AccountID, customerid, AccountType, balance,
+       sum(balance) over(partition by accounttype) as TotalBalance
+from accounts;
+
+-- Dispaly all accounts with a row number based on account balance in descending order
+select AccountID, CustomerID, AccountType, balance,
+       row_number() over (order by balance desc) as RowNum
+from accounts;
+
+-- Assign a rank to all accounts based on their balance
+select AccountID, CustomerID, AccountType, balance,
+       rank() over (order by balance desc) as RankByBalance
+from accounts;
+ 
+-- Dense Rank() function
+select AccountID, CustomerID, AccountType, balance,
+       dense_rank() over (order by balance desc) as RankByBalance
+from accounts;
+
+select AccountID, CustomerID, AccountType, balance,
+       dense_rank() over (partition by accounttype order by balance desc) as RankByBalance
+from accounts;
+
