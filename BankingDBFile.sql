@@ -1023,4 +1023,174 @@ select customerID, firstname, lastname
 from customers
 where customerID in (select CustomerID from accounts where BranchID = 1);
 
+-- Find all numbers whose balance is greater than any account in BranchID = 1 
+select AccountID, AccountType, balance, customerid
+from accounts
+where balance > any (select balance from accounts where BranchID = 1);
+
+-- Find all numbers whose balance is greater than all account in BranchID = 1 
+select AccountID, AccountType, balance, customerid
+from accounts
+where balance > all (select balance from accounts where BranchID = 1);
+
+-- Find the branch with the highest average account balance
+select BranchID, avg(balance) as AvgBalance
+from accounts
+group by BranchID
+order by AvgBalance desc
+limit 1;
+
+select branchid, avg(balance) as avgbalance from accounts
+group by branchid
+having avgbalance >= (
+select max(avgbalance) from 
+(select avg(balance) as avgbalance
+                  from accounts
+                  group by BranchID) as t);
+
+-- Correlated Subqueries
+-- A Correlated subquery references one or more columns from the outer query.
+-- It cannot execute independently and runs once for each row of the outer query.
+
+-- Find accounts whose balance is greater than the average balance of their respective branch
+select a.AccountID, a.AccountType, a.balance, a.BranchID
+from accounts a
+where a.balance > (select avg(balance)
+                   from accounts a2
+                   where BranchID = a.BranchID)
+order by a.BranchID, a.AccountID;
+
+select * from accounts;
+select * from employees;
+
+-- Find employees where salary is greater than the average salary of their respective department
+select e.employeename, e.salary, e.department
+from employees e
+where e.salary > (select avg(e1.salary)
+                  from employees e1
+                  where e1.department = e.department)
+order by e.department, e.salary desc;
+
+-- Find customers who have more than one account
+select c.customerID, c.firstname, c.lastname
+from customers c
+where (select count(*)
+       from accounts a
+       where a.CustomerID = c.customerID) > 1;
+       
+-- Table subqueries
+-- A table subquery returns multiple rows and multiple columns.
+-- it is used inside the FROM clause and behaves like a tempoary table.
+-- Rule - The subquery must have an alias.
+
+-- Find the average account balance for each account type using a derived table.
+select accountTypeBalance.accounttype, accountTypeBalance.avgbalance
+from (select AccountType, avg(balance) as AvgBalance
+      from accounts
+      group by AccountType) as accountTypeBalance;
+      
+-- Display only those account types whose average balance is greater than rupees 30,000
+select accountTypeBalance.accounttype, accountTypeBalance.avgbalance
+from (select AccountType, avg(balance) as AvgBalance
+      from accounts
+      group by AccountType) as accountTypeBalance
+      where accountTypeBalance.avgbalance > 30000;
+      
+-- Find the top 3 customers based on their total account balance
+select c.customerID, c.firstname, c.lastname as CustomerName,
+       t.TotalBalance
+from customers c
+join (select CustomerID, sum(balance) as TotalBalance
+      from accounts
+      group by CustomerID) as t
+  on c.customerID = t.CustomerID
+order by t.TotalBalance desc
+limit 3;
+
+select customerTotalBalance.customerid, customerTotalBalance.firstname, customerTotalBalance.TotalBalance
+from
+(select c.customerID, c.firstname, sum(a.balance) as TotalBalance
+from customers c
+join accounts a
+on c.customerID = a.CustomerID
+group by c.CustomerID) as customerTotalBalance
+order by customerTotalBalance.TotalBalance desc
+limit 3;
+
+
+-- Subquery in SELECT CLAUSE
+-- Subquery in the SELECT clause is typically a scalar subquery used to create a derived column  
+-- Display each customer along with the number of accounts they have 
+select c.customerID, c.firstname,
+       (select count(*)
+        from accounts a
+        where a.CustomerID = c.customerID) as NoOfAccounts
+from customers c
+order by c.customerID;
+
+-- Subqueries inside UPDATE CLAUSE
+-- Increase the balance of accounts belonging to cusotmers who have taken a loan by 5% 
+update accounts
+set balance = balance * 1.05
+where CustomerID in (select CustomerID from loans);
+
+ select * from accounts;
+ select * from transactions;
+ 
+-- Subquery Inside DELETE clause
+-- Delete all transactions below amount of 1000 where transactions type is withdrawal 
+delete from transactions
+where Amount < 1000
+  and TransactionType = 'Withdrawal';
+  
+  
+delete from transactions
+where TransactionID in (
+    select TransactionID
+    from (select TransactionID
+          from transactions
+          where Amount < 1000
+            and TransactionType = 'Withdrawal') as t
+);
+
+-- Subqueries in INSERT clause
+-- Create a HighValueAccounts table and insert all accounts whose balance is greater than the average account balance
+create table HighValueAccounts (
+AccountID int,
+CustomerID int,
+BranchID int,
+AccountType varchar(20),
+Balance decimal(10,2),
+foreign key (CustomerID) references customers(CustomerID),
+foreign key (BranchID) references branches(BranchID)
+);
+
+select * from highvalueaccounts;
+
+insert into highvalueaccounts (accountid,customerid, branchid, accounttype, balance)
+select accountid, customerid, branchid, accounttype, balance from accounts
+where balance > (
+select avg(balance) from accounts
+);
+
+-- Create a HighBalanceCustomers table and insert cusotmers whose total account balance is greater than rupess 50,000
+create table HighBalanceCustomers (
+    customerID   int primary key,
+    FirstName    varchar(50),
+    LastName     varchar(50),
+    TotalBalance decimal(12,2)
+);
+
+insert into HighBalanceCustomers (customerID, FirstName, LastName, TotalBalance)
+select c.customerID, c.firstname, c.lastname,
+       (select sum(a.balance)
+        from accounts a
+        where a.CustomerID = c.customerID)
+from customers c
+where c.customerID in (select CustomerID
+                       from accounts
+                       group by CustomerID
+                       having sum(balance) > 50000);
+
+select * from HighBalanceCustomers;
 
