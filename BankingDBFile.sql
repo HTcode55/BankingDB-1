@@ -1283,3 +1283,31 @@ select AccountID, CustomerID, AccountType, balance,
        dense_rank() over (partition by accounttype order by balance desc) as RankByBalance
 from accounts;
 
+select * from accounts;
+insert into accounts(accountid,accounttype,balance,customerid,branchid)
+value (1016,"Current",98000,103,1);
+ 
+-- Display all accounts along with the average account balance. 
+select *, round(avg(balance) over(), 2) as avgBalance from accounts;
+
+-- Display the highest balance account in each branch
+select * from
+(select AccountID, AccountType, balance, CustomerID, BranchID,
+             row_number() over (partition by BranchID order by balance desc) as rn
+      from accounts) as t
+where rn = 1;
+
+-- Display each employ along with the average salary of their department
+select * from employees;
+select employeeid, employeename, round(salary), department,
+       round(avg(salary) over (partition by department), 2) as DeptAvgSalary
+from employees;
+
+-- Display employees whose salary is greater than their departments average salary 
+select * from (
+    select employeeid, employeename, round(salary) as salary, department,
+           round(avg(salary) over (partition by department), 2) as DeptAvgSalary
+    from employees
+) as emp
+where salary > DeptAvgSalary;
+
